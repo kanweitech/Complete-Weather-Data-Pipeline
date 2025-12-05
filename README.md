@@ -1,3 +1,6 @@
+# In this project, I walk you through a full end-to-end data engineering project where I collect real-time weather data from the OpenWeatherMap API, orchestrate the pipeline using Apache Airflow, store the data in PostgreSQL, and visualize it beautifully in Metabase — all containerized with Docker Compose.
+
+
 Overview
 ========
 
@@ -43,4 +46,4 @@ Contact
 =======
 
 The Astronomer CLI is maintained with love by the Astronomer team. To report a bug or suggest a change, reach out to our support.
-# In this project, I walk you through a full end-to-end data engineering project where I collect real-time weather data from the OpenWeatherMap API, orchestrate the pipeline using Apache Airflow, store the data in PostgreSQL, and visualize it beautifully in Metabase — all containerized with Docker Compose.
+
