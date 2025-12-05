@@ -1,0 +1,19 @@
+# Ignore environment variables file
+.env
+
+.git
+.DS_Store
+
+# Ignore python cache files
+__pycache__/
+astro
+
+# Ignore virtual environment folder
+.venv
+
+# Ignore Airflow specific files
+airflow-webserver.pid
+webserver_config.py
+airflow.cfg
+airflow.db
+airflow_settings.yaml

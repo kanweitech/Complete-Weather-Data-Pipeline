@@ -1,0 +1,108 @@
+
+
+services:
+  # ------------------------------------------------------------------------------
+  # POSTGRES (Main Database)
+  # ------------------------------------------------------------------------------
+  postgres:
+    image: postgres:14
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5433:5432"
+    networks:
+      - analytics_net
+
+  # ------------------------------------------------------------------------------
+  # PGADMIN (DB GUI)
+  # ------------------------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - analytics_net
+
+  # ------------------------------------------------------------------------------
+  # AIRFLOW (Webserver + Scheduler)
+  # ------------------------------------------------------------------------------
+  airflow:
+    image: apache/airflow:2.9.1-python3.11
+    restart: unless-stopped
+
+    depends_on:
+      - postgres
+
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
+
+      # Airflow UI login
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_USER}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_PASSWORD}
+
+      # Optional: use your own API keys/secrets in tasks
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
+
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./plugins:/opt/airflow/plugins
+
+    ports:
+      - "8081:8080"
+
+    command: >
+      bash -c "
+        airflow db migrate &&
+        airflow users create
+          --username ${AIRFLOW_USER}
+          --password ${AIRFLOW_PASSWORD}
+          --firstname Airflow
+          --lastname Admin
+          --role Admin
+          --email admin@example.com || true &&
+        airflow webserver &
+        airflow scheduler
+      "
+
+    networks:
+      - analytics_net
+
+  # ------------------------------------------------------------------------------
+  # METABASE (BI Dashboard)
+  # ------------------------------------------------------------------------------
+  metabase:
+    image: metabase/metabase:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    networks:
+      - analytics_net
+
+# ------------------------------------------------------------------------------
+# VOLUMES
+# ------------------------------------------------------------------------------
+volumes:
+  postgres_data:
+  airflow_logs:
+
+# ------------------------------------------------------------------------------
+# NETWORK
+# ------------------------------------------------------------------------------
+networks:
+  analytics_net:
